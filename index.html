@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REST API Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f4; }
+        .container { max-width: 600px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); }
+        form { margin-bottom: 20px; display: flex; gap: 10px; }
+        input { padding: 8px; flex: 1; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 15px; background: #28a745; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button.delete-btn { background: #dc3545; margin-left: 10px; padding: 4px 8px; font-size: 12px; }
+        ul { list-style: none; padding: 0; }
+        li { background: #eee; margin: 5px 0; padding: 10px; display: flex; justify-content: space-between; align-items: center; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📚 My Digital Khata (REST API)</h2>
+    
+    <form id="bookForm">
+        <input type="text" id="title" placeholder="Book Title" required>
+        <input type="text" id="author" placeholder="Author Name" required>
+        <button type="submit">Add Book</button>
+    </form>
+
+    <ul id="bookList"></ul>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:3000/api/books';
+
+    // 1. GET Request: Kitabon ki list load karne ke liye
+    function loadBooks() {
+        fetch(API_URL)
+            .then(res => res.json())
+            .then(books => {
+                const list = document.getElementById('bookList');
+                list.innerHTML = ''; // Purani list clear karo
+                
+                books.forEach(book => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span><strong>${book.title}</strong> by ${book.author}</span>
+                        <button class="delete-btn" onclick="deleteBook(${book.id})">Delete</button>
+                    `;
+                    list.appendChild(li);
+                });
+            })
+            .catch(err => console.error("Error loading books:", err));
+    }
+
+    // 2. POST Request: Form submit hone par nayi kitab add karne ke liye
+    document.getElementById('bookForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const title = document.getElementById('title').value;
+        const author = document.getElementById('author').value;
+
+        fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, author })
+        })
+        .then(res => res.json())
+        .then(() => {
+            loadBooks(); // List ko reload karo taaki nayi kitab dikhe
+            document.getElementById('bookForm').reset(); // Form khali karo
+        })
+        .catch(err => console.error("Error adding book:", err));
+    });
+
+    // 3. DELETE Request: Kitab hatane ke liye
+    function deleteBook(id) {
+        fetch(`${API_URL}/${id}`, {
+            method: 'DELETE'
+        })
+        .then(res => res.json())
+        .then(() => {
+            loadBooks(); // List ko reload karo taaki deleted kitab hat jaye
+        })
+        .catch(err => console.error("Error deleting book:", err));
+    }
+
+    // Page load hote hi sabhi kitabein dikhao
+    loadBooks();
+</script>
+</body>
+</html>
